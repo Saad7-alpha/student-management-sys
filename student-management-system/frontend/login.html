@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Student Management System</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="auth-container">
+    <div class="auth-card tilt-container">
+        <h1 class="auth-title">Welcome Back</h1>
+        <p style="text-align: center; color: var(--neutral-medium); margin-bottom: 2rem;">
+            Sign in to access your account
+        </p>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label class="form-label" for="email">Email Address</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    class="input" 
+                    placeholder="Enter your email"
+                    required
+                >
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    class="input" 
+                    placeholder="Enter your password"
+                    required
+                >
+            </div>
+            
+            <div class="form-group" style="display: flex; justify-content: space-between; align-items: center;">
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="checkbox" style="width: auto;">
+                    <span style="color: var(--neutral-medium); font-size: 0.875rem;">Remember me</span>
+                </label>
+                <a href="#" style="color: var(--primary-light); text-decoration: none; font-size: 0.875rem;">Forgot password?</a>
+            </div>
+            
+            <button type="submit" class="btn btn-primary w-full">
+                Sign In
+            </button>
+        </form>
+        
+        <div class="auth-divider">
+            <p>Don't have an account?</p>
+            <a href="/signup" class="auth-link">Sign up now</a>
+        </div>
+        
+        <div style="text-align: center; margin-top: 1.5rem;">
+            <a href="/" style="color: var(--neutral-medium); text-decoration: none; font-size: 0.875rem;">
+                ← Back to Home
+            </a>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (!validateEmail(email)) {
+                Toast.error('Please enter a valid email address');
+                return;
+            }
+            
+            if (!validatePassword(password)) {
+                Toast.error('Password must be at least 6 characters');
+                return;
+            }
+            
+            try {
+                await login(email, password);
+            } catch (error) {
+                console.error('Login error:', error);
+            }
+        });
+        
+        // Add tilt effect on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            initTiltEffect();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Student Management System</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="auth-container">
+    <div class="auth-card tilt-container">
+        <h1 class="auth-title">Create Account</h1>
+        <p style="text-align: center; color: var(--neutral-medium); margin-bottom: 2rem;">
+            Join our student management platform
+        </p>
+        
+        <form id="signupForm">
+            <div class="form-group">
+                <label class="form-label" for="name">Full Name</label>
+                <input 
+                    type="text" 
+                    id="name" 
+                    class="input" 
+                    placeholder="Enter your full name"
+                    required
+                >
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="email">Email Address</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    class="input" 
+                    placeholder="Enter your email"
+                    required
+                >
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    class="input" 
+                    placeholder="Create a password (min 6 characters)"
+                    required
+                    minlength="6"
+                >
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="confirmPassword">Confirm Password</label>
+                <input 
+                    type="password" 
+                    id="confirmPassword" 
+                    class="input" 
+                    placeholder="Confirm your password"
+                    required
+                >
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="role">Select Role</label>
+                <select id="role" class="input" required>
+                    <option value="student">Student</option>
+                    <option value="teacher">Teacher</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer;">
+                    <input type="checkbox" style="width: auto; margin-top: 0.25rem;" required>
+                    <span style="color: var(--neutral-medium); font-size: 0.875rem;">
+                        I agree to the Terms of Service and Privacy Policy
+                    </span>
+                </label>
+            </div>
+            
+            <button type="submit" class="btn btn-secondary w-full">
+                Create Account
+            </button>
+        </form>
+        
+        <div class="auth-divider">
+            <p>Already have an account?</p>
+            <a href="/login" class="auth-link">Sign in</a>
+        </div>
+        
+        <div style="text-align: center; margin-top: 1.5rem;">
+            <a href="/" style="color: var(--neutral-medium); text-decoration: none; font-size: 0.875rem;">
+                ← Back to Home
+            </a>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const role = document.getElementById('role').value;
+            
+            if (!validateEmail(email)) {
+                Toast.error('Please enter a valid email address');
+                return;
+            }
+            
+            if (!validatePassword(password)) {
+                Toast.error('Password must be at least 6 characters');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                Toast.error('Passwords do not match');
+                return;
+            }
+            
+            try {
+                await signup(name, email, password, role);
+            } catch (error) {
+                console.error('Signup error:', error);
+            }
+        });
+        
+        // Add tilt effect on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            initTiltEffect();
+        });
+    </script>
+</body>
+</html>

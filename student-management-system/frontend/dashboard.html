@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Student Management System</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body style="background: var(--neutral-light);">
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container flex justify-between items-center">
+            <a href="/dashboard" class="nav-link active" style="font-size: 1.5rem; font-weight: 700; color: var(--primary-dark);">
+                📚 SMS Dashboard
+            </a>
+            <div class="flex gap-4 items-center">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/portfolio" class="nav-link">Portfolio</a>
+                <span id="userRole" class="badge badge-primary"></span>
+                <button onclick="logout()" class="btn btn-danger">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container" style="padding: 2rem;">
+        <!-- Welcome Section -->
+        <div class="card" style="margin-bottom: 2rem;">
+            <h1 id="welcomeMessage" style="color: var(--primary-dark); margin-bottom: 0.5rem;"></h1>
+            <p id="userEmail" style="color: var(--neutral-medium);"></p>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card tilt-container">
+                <div class="stat-number" id="totalStudents">0</div>
+                <div class="stat-label">Total Students</div>
+            </div>
+            <div class="stat-card tilt-container" style="border-left-color: var(--success);">
+                <div class="stat-number" style="color: var(--success);">95%</div>
+                <div class="stat-label">Attendance Rate</div>
+            </div>
+            <div class="stat-card tilt-container" style="border-left-color: var(--accent-gold);">
+                <div class="stat-number" style="color: var(--accent-gold);">A+</div>
+                <div class="stat-label">Average Grade</div>
+            </div>
+            <div class="stat-card tilt-container" style="border-left-color: var(--warning);">
+                <div class="stat-number" style="color: var(--warning);">12</div>
+                <div class="stat-label">Pending Tasks</div>
+            </div>
+        </div>
+
+        <!-- Student Management Section -->
+        <div class="card" style="margin-top: 2rem;">
+            <div class="flex justify-between items-center" style="margin-bottom: 1.5rem;">
+                <h2 style="color: var(--primary-dark);">Student List</h2>
+                <button id="addStudentBtn" onclick="openModal('addStudentModal')" class="btn btn-primary" style="display: none;">
+                    + Add Student
+                </button>
+            </div>
+            
+            <div id="loadingSpinner" class="spinner"></div>
+            
+            <div id="studentsTableContainer" style="overflow-x: auto;">
+                <table class="table" id="studentsTable" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Age</th>
+                            <th>Grade</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsTableBody">
+                        <!-- Students will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <p id="noStudentsMessage" style="text-align: center; color: var(--neutral-medium); padding: 2rem; display: none;">
+                No students found. Click "Add Student" to create one.
+            </p>
+        </div>
+    </main>
+
+    <!-- Add Student Modal -->
+    <div id="addStudentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="color: var(--primary-dark);">Add New Student</h3>
+                <button onclick="closeModal('addStudentModal')" class="modal-close">&times;</button>
+            </div>
+            <form id="addStudentForm">
+                <div class="form-group">
+                    <label class="form-label" for="studentName">Full Name</label>
+                    <input type="text" id="studentName" class="input" placeholder="Enter student name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="studentEmail">Email</label>
+                    <input type="email" id="studentEmail" class="input" placeholder="Enter student email" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="studentAge">Age</label>
+                    <input type="number" id="studentAge" class="input" placeholder="Enter age" min="5" max="100" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="studentGrade">Grade</label>
+                    <select id="studentGrade" class="input" required>
+                        <option value="">Select Grade</option>
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                        <option value="D">D</option>
+                        <option value="F">F</option>
+                    </select>
+                </div>
+                <div class="flex gap-2" style="margin-top: 1.5rem;">
+                    <button type="submit" class="btn btn-primary w-full">Add Student</button>
+                    <button type="button" onclick="closeModal('addStudentModal')" class="btn" style="background: var(--neutral-light); color: var(--neutral-dark);">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        // Check authentication on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) {
+                Toast.error('Please login to access the dashboard');
+                window.location.href = '/login';
+                return;
+            }
+            
+            const user = getCurrentUser();
+            if (user) {
+                document.getElementById('welcomeMessage').textContent = `Welcome, ${user.name}!`;
+                document.getElementById('userEmail').textContent = user.email;
+                document.getElementById('userRole').textContent = user.role.toUpperCase();
+                
+                // Show add button only for admin and teacher
+                if (user.role === 'admin' || user.role === 'teacher') {
+                    document.getElementById('addStudentBtn').style.display = 'block';
+                }
+            }
+            
+            // Load students
+            await loadStudents();
+        });
+        
+        async function loadStudents() {
+            try {
+                const students = await getStudents();
+                const tableBody = document.getElementById('studentsTableBody');
+                const table = document.getElementById('studentsTable');
+                const noStudentsMsg = document.getElementById('noStudentsMessage');
+                const spinner = document.getElementById('loadingSpinner');
+                
+                spinner.style.display = 'none';
+                
+                if (students.length === 0) {
+                    table.style.display = 'none';
+                    noStudentsMsg.style.display = 'block';
+                } else {
+                    table.style.display = 'table';
+                    noStudentsMsg.style.display = 'none';
+                    
+                    tableBody.innerHTML = students.map(student => `
+                        <tr class="tilt-container">
+                            <td>#${student.id}</td>
+                            <td><strong>${student.name}</strong></td>
+                            <td>${student.email}</td>
+                            <td>${student.age}</td>
+                            <td><span class="badge badge-${getGradeBadge(student.grade)}">${student.grade}</span></td>
+                            <td>
+                                <button onclick="deleteStudentById(${student.id})" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                    
+                    // Update stats
+                    document.getElementById('totalStudents').textContent = students.length;
+                }
+                
+                // Re-initialize tilt effect
+                initTiltEffect();
+            } catch (error) {
+                console.error('Error loading students:', error);
+                document.getElementById('loadingSpinner').style.display = 'none';
+            }
+        }
+        
+        function getGradeBadge(grade) {
+            if (grade === 'A') return 'success';
+            if (grade === 'B') return 'primary';
+            if (grade === 'C') return 'warning';
+            return 'error';
+        }
+        
+        async function deleteStudentById(id) {
+            if (confirm('Are you sure you want to delete this student?')) {
+                try {
+                    await deleteStudent(id);
+                    await loadStudents();
+                } catch (error) {
+                    console.error('Error deleting student:', error);
+                }
+            }
+        }
+        
+        document.getElementById('addStudentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const studentData = {
+                name: document.getElementById('studentName').value,
+                email: document.getElementById('studentEmail').value,
+                age: parseInt(document.getElementById('studentAge').value),
+                grade: document.getElementById('studentGrade').value
+            };
+            
+            try {
+                await addStudent(studentData);
+                closeModal('addStudentModal');
+                document.getElementById('addStudentForm').reset();
+                await loadStudents();
+            } catch (error) {
+                console.error('Error adding student:', error);
+            }
+        });
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+        }
+    </script>
+</body>
+</html>
